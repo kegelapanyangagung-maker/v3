@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WannerPay Dashboard</title>
+<style>
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#10051d;color:#fff}
+header{padding:28px 22px;background:linear-gradient(135deg,#6d28d9,#c026d3)}
+h1{margin:0}.wrap{max-width:1100px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.card{background:#1b0b2e;border:1px solid #382050;border-radius:16px;padding:18px}
+.value{font-size:28px;font-weight:700;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:18px;background:#1b0b2e;border-radius:16px;overflow:hidden}
+th,td{padding:12px;border-bottom:1px solid #342044;text-align:left;font-size:14px}
+button{background:#a855f7;color:white;border:0;border-radius:10px;padding:10px 15px;cursor:pointer}
+small{color:#cdb9df}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>WannerPay</h1><small>Cloudflare Worker Payment Webhook</small></div></header>
+<div class="wrap">
+<div class="cards">
+<div class="card">Status<div class="value" id="health">...</div></div>
+<div class="card">Transaksi<div class="value" id="count">0</div></div>
+<div class="card">Paid<div class="value" id="paid">0</div></div>
+</div>
+<button style="margin-top:20px" onclick="load()">Refresh</button>
+<table><thead><tr><th>Order ID</th><th>Amount</th><th>Status</th><th>Method</th><th>Created</th></tr></thead>
+<tbody id="rows"></tbody></table>
+</div>
+<script>
+async function load(){
+  try{
+    const h=await fetch('/health').then(r=>r.json());
+    document.getElementById('health').textContent=h.ok?'ONLINE':'OFFLINE';
+    const d=await fetch('/api/transactions?limit=50').then(r=>r.json());
+    const tx=d.transactions||[];
+    document.getElementById('count').textContent=tx.length;
+    document.getElementById('paid').textContent=tx.filter(x=>['PAID','SUCCESS','COMPLETED'].includes(String(x.status).toUpperCase())).length;
+    document.getElementById('rows').innerHTML=tx.map(x=>`<tr><td>${esc(x.order_id)}</td><td>Rp ${Number(x.amount||0).toLocaleString('id-ID')}</td><td>${esc(x.status)}</td><td>${esc(x.payment_method||'-')}</td><td>${esc(x.created_at)}</td></tr>`).join('');
+  }catch(e){document.getElementById('health').textContent='ERROR'}
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+load();
+</script>
+</body></html>
